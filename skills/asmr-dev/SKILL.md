@@ -54,3 +54,9 @@ asff format               # Format assembly files to canonical 4-space style
 ## Inline Escape Hatch
 
 Only when a deliberate low-level construct triggers a false positive, annotate that single line with `# asff: allow` and explain why.
+
+## Instant Project Orientation (`asmr tree`)
+Before reading source files in an `asmr` project, run:
+- `asmr tree` — view package metadata, locked dependencies, `.include` paths, and every local `src/*.s` function's live register contract (`in / clobber / ret`).
+- `asmr tree --api` — expand every dependency's exported functions & register contracts too (works for both header-only `.inc` libs and compiled `.a` static libs).
+- `asmr tree --deps` — compact dependency tree only.
