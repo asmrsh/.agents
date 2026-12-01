@@ -8,15 +8,27 @@ description: Write, debug, and verify safe zero-libc x86_64 GNU Assembler (`gas`
 ## Core Tooling Commands
 
 ```sh
-asmr sync                 # Fetch, SHA-256 verify, and hardlink dependencies into .asmr/
-asmr build                # Assemble & link zero-libc static ELF binary into target/<name>
-asmr run [args...]        # Build and execute the current binary package
-asmr add <lib>            # Add a library dependency (rejects kind="bin")
+asmr sync                 # Restore deps strictly from asmr.lock (SHA-256 verified, hardlinked into .asmr/)
+asmr upgrade [lib]        # Upgrade all (or one) dep within asmr.toml SemVer Caret ranges & update asmr.lock
+asmr build [--release]    # Incremental zero-config build -> build/<name> or build/lib<name>.a (runs asff check src/)
+asmr build --no-check     # Build while skipping pre-build `asff check src/`
+asmr run [args...]        # Build and execute the current binary package (build/<name>)
+asmr add <lib>[@ver]      # Add or update a library SemVer constraint in asmr.toml and sync (rejects kind="bin")
+asmr api [dir...] > api.inc # Generate .inc interface header with register contracts (in / clobber / ret)
+asmr dup [--min N]        # Scan assembly files for duplicate instruction blocks
 asmr x <bin> [args...]    # Ephemerally execute a binary package (alias: asmrx)
 asmr install <bin>        # Install a binary package to ~/.local/bin
 asff check                # Run static safety verifier (S001-S012, A001, I001, N001, ...)
 asff format               # Format assembly files to canonical 4-space style
 ```
+
+## Directory & SemVer Conventions (v0.4.0+)
+
+- **Fixed layout**: `src/*.s` (auto-discovered), `include/` (project headers), `.asmr/include/` & `.asmr/lib/` (`asmr sync`), `build/obj/*.o`, `build/<name>` (`kind="bin"`), `build/lib<name>.a` (`kind="lib"`).
+- **Fixed include search path**: `as -I include -I .asmr/include` — always `.include "sys-linux/syscall.inc"`.
+- **Incremental build**: rebuilds `src/<f>.s` only if `build/obj/<f>.o` is missing or `max(src_mtime, max_inc_mtime) > obj_mtime` (where `max_inc_mtime` covers `include/`, `.asmr/include/`, and `api.inc`).
+- **Flat single-version SemVer**: Caret ranges (`^0.1` = `[0.1.0, 0.2.0)`, `^1.2` = `[1.2.0, 2.0.0)`). Empty range intersection fails hard — never link two versions of the same library into a flat symbol table.
+- **API contracts**: Keep `api.inc` fresh via `asmr api > api.inc` so agents can read register contracts without reading full implementations.
 
 ## Non-Negotiable Safety Rules (Verified by `asff`)
 

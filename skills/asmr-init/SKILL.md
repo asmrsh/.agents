@@ -20,9 +20,11 @@ asff check && asff format --check
 `asmr init` automatically creates:
 - `asmr.toml` — package manifest (`kind = "bin"`, `arch = ["x86_64"]`, `assembler = "gas"`)
 - `src/main.s` — zero-libc `_start` entrypoint
-- `.gitignore` — ignores `.asmr/` and `target/`
+- `.gitignore` — ignores `.asmr/`, `build/`, and `target/`
 - `.github/workflows/ci.yml` — automated CI using `asmrsh/setup-asmr@v1`
 - `.agents/` — git submodule pointing to `https://github.com/asmrsh/.agents.git`
+
+Commit `asmr.lock` and `api.inc` (generated with `asmr api > api.inc`) to Git for reproducible builds and concise agent context.
 
 ## Creating a Library (`kind = "lib"`)
 
