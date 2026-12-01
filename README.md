@@ -8,7 +8,7 @@ Every `asmr` project automatically attaches this repository as a Git submodule a
 
 | Skill | Path | Purpose |
 | --- | --- | --- |
-| **`asmr-init`** | `skills/asmr-init/SKILL.md` | Initialize a new `asmr` binary or library project with `asmr.toml`, `sys-linux`/`asm-mem`/`asmr-std`, `.github/workflows/ci.yml` (`asmrsh/setup-asmr@v1`), and `.agents` submodule |
+| **`asmr-init`** | `skills/asmr-init/SKILL.md` | Initialize a new `asmr` binary or library project with `asmr.toml`, `linux`/`mem`/`std`, `.github/workflows/ci.yml` (`asmrsh/setup-asmr@v1`), and `.agents` submodule |
 | **`asmr-dev`** | `skills/asmr-dev/SKILL.md` | Write safe, zero-libc x86_64 GAS assembly: COMDAT dead-code elimination, `.ifndef` include guards, SysV ABI rules, and `asff` static safety checks (`S001–S012`, `A001`) |
 | **`asmr-publish`** | `skills/asmr-publish/SKILL.md` | Package, verify with `asff`, tag/release on GitHub, and submit to `asmrsh/asmr-index` |
 

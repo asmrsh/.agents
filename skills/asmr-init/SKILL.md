@@ -1,6 +1,6 @@
 ---
 name: asmr-init
-description: Initialize a new x86_64 assembly project (bin or lib) using `asmr`, complete with `asmr.toml`, foundational dependencies (`sys-linux`, `asm-mem`, `asmr-std`), `.github/workflows/ci.yml` (`asmrsh/setup-asmr@v1`), and the `.agents` git submodule. Use when creating a new `asmr` project or bootstrapping an assembly repo.
+description: Initialize a new x86_64 assembly project (bin or lib) using `asmr`, complete with `asmr.toml`, foundational dependencies (`linux`, `mem`, `std`), `.github/workflows/ci.yml` (`asmrsh/setup-asmr@v1`), and the `.agents` git submodule. Use when creating a new `asmr` project or bootstrapping an assembly repo.
 ---
 
 # `asmr-init` — Initialize an `asmr` Assembly Project
@@ -76,10 +76,10 @@ For `kind = "lib"` repositories (no `src/main.s`), omit the `asmr build` step an
 
 | Crate | Purpose |
 | --- | --- |
-| `sys-linux` | Zero-dep Linux x86_64 syscall numbers, `O_*`/`PROT_*`/`MAP_*` flags, `errno` |
-| `asm-mem` | Zero-dep freestanding `strlen`, `memcpy`, `memset`, `memcmp`, `streq`, `u64_to_dec` |
-| `asmr-std` | High-level file I/O, hardlinks, process spawn (`fork`/`execve`/`wait4`), FNV-1a, hex |
+| `linux` | Zero-dep Linux x86_64 syscall numbers, `O_*`/`PROT_*`/`MAP_*` flags, `errno` |
+| `mem` | Zero-dep freestanding `strlen`, `memcpy`, `memset`, `memcmp`, `streq`, `u64_to_dec` |
+| `std` | High-level file I/O, hardlinks, process spawn (`fork`/`execve`/`wait4`), FNV-1a, hex |
 | `clasm` | Zero-libc CLI argument parser framework |
-| `asm-sha256` | Pure x86_64 FIPS 180-4 SHA-256 |
-| `asm-toml` | Pure x86_64 `asmr.toml` parser |
-| `asm-json` | Pure x86_64 NDJSON shard parser |
+| `sha256` | Pure x86_64 FIPS 180-4 SHA-256 |
+| `toml` | Pure x86_64 `asmr.toml` parser |
+| `json` | Pure x86_64 NDJSON shard parser |

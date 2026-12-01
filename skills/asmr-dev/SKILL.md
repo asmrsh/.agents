@@ -25,7 +25,7 @@ asff format               # Format assembly files to canonical 4-space style
 ## Directory & SemVer Conventions (v0.4.0+)
 
 - **Fixed layout**: `src/*.s` (auto-discovered), `include/` (project headers), `.asmr/include/` & `.asmr/lib/` (`asmr sync`), `build/obj/*.o`, `build/<name>` (`kind="bin"`), `build/lib<name>.a` (`kind="lib"`).
-- **Fixed include search path**: `as -I include -I .asmr/include` — always `.include "sys-linux/syscall.inc"`.
+- **Fixed include search path**: `as -I include -I .asmr/include` — always `.include "linux/syscall.inc"`.
 - **Incremental build**: rebuilds `src/<f>.s` only if `build/obj/<f>.o` is missing or `max(src_mtime, max_inc_mtime) > obj_mtime` (where `max_inc_mtime` covers `include/`, `.asmr/include/`, and `api.inc`).
 - **Flat single-version SemVer**: Caret ranges (`^0.1` = `[0.1.0, 0.2.0)`, `^1.2` = `[1.2.0, 2.0.0)`). Empty range intersection fails hard — never link two versions of the same library into a flat symbol table.
 - **API contracts**: Keep `api.inc` fresh via `asmr api > api.inc` so agents can read register contracts without reading full implementations.
@@ -37,11 +37,11 @@ asff format               # Format assembly files to canonical 4-space style
    - Save and restore `%rbx`, `%rbp`, `%r12`, `%r13`, `%r14`, `%r15` in strict LIFO order.
    - Never clobber callee-saved subregisters (`%ebx`, `%bl`, `%r12d`, `%r15b`, etc.) without saving the full 64-bit register.
 2. **Never `ret` from `_start` (`S004`)**:
-   - `_start` has no return address on the stack; always terminate with `SYS_LINUX_EXIT` (`60`) or `SYS_LINUX_EXIT_GROUP` (`231`).
+   - `_start` has no return address on the stack; always terminate with `LINUX_EXIT` (`60`) or `LINUX_EXIT_GROUP` (`231`).
 3. **`syscall` clobbers `%rcx` and `%r11` (`S005`)**:
    - Never read `%rcx` or `%r11` after `syscall` without reloading them first (including implicit `%rcx` reads in `rep`/`loop`).
 4. **Immediate `$` prefix (`S006`)**:
-   - Always write `$0`, `$1`, `$SYS_LINUX_WRITE` — bare `movq 1, %rax` dereferences memory address `0x1` and segfaults.
+   - Always write `$0`, `$1`, `$LINUX_WRITE` — bare `movq 1, %rax` dereferences memory address `0x1` and segfaults.
 5. **Prepare `%rdx` before `div`/`idiv` (`S007`)**:
    - Always `xorq %rdx, %rdx` (unsigned) or `cqto` (signed) before `divq`/`idivq`.
 6. **W^X & Privileged Instructions (`S008`, `S009`)**:
