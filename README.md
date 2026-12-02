@@ -25,3 +25,7 @@ git submodule update --remote .agents
 ## License
 
 MIT
+
+## Documentation
+
+[Project documentation](https://asmrsh.github.io/.agents/) is generated from this repository.
