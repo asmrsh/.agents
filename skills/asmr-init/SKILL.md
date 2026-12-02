@@ -1,6 +1,6 @@
 ---
 name: asmr-init
-description: Initialize a new x86_64 assembly project (bin or lib) using `asmr`, complete with `asmr.toml`, foundational dependencies (`linux`, `mem`, `std`), `.github/workflows/ci.yml` (`asmrsh/setup-asmr@v1`), and the `.agents` git submodule. Use when creating a new `asmr` project or bootstrapping an assembly repo.
+description: Initialize a new x86_64 assembly project (bin or lib) using `asmr`, complete with `asmr.toml`, foundational dependencies (`linux`, `mem`, `std`), and `.github/workflows/ci.yml` (`asmrsh/setup-asmr@v1`). Use when creating a new `asmr` project or bootstrapping an assembly repo.
 ---
 
 # `asmr-init` — Initialize an `asmr` Assembly Project
@@ -22,9 +22,14 @@ asff check && asff format --check
 - `src/main.s` — zero-libc `_start` entrypoint
 - `.gitignore` — ignores `.asmr/`, `build/`, and `target/`
 - `.github/workflows/ci.yml` — automated CI using `asmrsh/setup-asmr@v1`
-- `.agents/` — git submodule pointing to `https://github.com/asmrsh/.agents.git`
 
-Commit `asmr.lock` and `api.inc` (generated with `asmr api > api.inc`) to Git for reproducible builds and concise agent context.
+For project-level agent skills, install and track them via `npx skills` + `skills-lock.json` instead of adding `.agents/` as a git submodule:
+
+```sh
+npx skills add asmrsh/.agents
+```
+
+Commit `asmr.lock`, `skills-lock.json` (if used), and `api.inc` (generated with `asmr api > api.inc`) to Git for reproducible builds and concise agent context.
 
 ## Creating a Library (`kind = "lib"`)
 
@@ -57,8 +62,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          submodules: recursive
       - uses: asmrsh/setup-asmr@v1
         with:
           sync: true
