@@ -32,8 +32,10 @@ asff format               # Format assembly files to canonical 4-space style
 
 ## Reuse a single function or macro
 
-Before writing a new routine with a known interface, query its exact export name
-with `asmr reuse find <symbol>`. Use `asmr reuse plan <package>::<symbol>` to
+Find a candidate with `asmr reuse search <term>` (ASMR 0.10.5 or newer).
+This matches the start of a symbol or an underscore-separated part and fetches
+one result page. Use `asmr reuse api <package>::<symbol>` for its calling
+contract and direct requirements. Use `asmr reuse plan <package>::<symbol>` to
 see the dependency closure and download size, then `asmr reuse add` to install
 the chosen export. Use normal GAS calls and the reported macro include path
 `asmr-reuse/<package>/<macro>.inc`. Commit `asmr.reuse.lock` and restore it
