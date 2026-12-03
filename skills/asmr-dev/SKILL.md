@@ -46,6 +46,8 @@ This workflow uses ASMR 0.10 or later.
   - `gas-macros/elf.inc` provides `.gas_comdat symbol` and `.gas_rodata_comdat symbol`. Keep `.globl` and the entry label visible for source tools.
   - `gas-macros/equ.inc` provides `gas_equ PREFIX_, "NAME, value", ...` and `gas_enum PREFIX_, first, NAME, ...`. Keep ABI values explicit when grouping obscures them.
   - `gas-macros/nop.inc` provides `gas_nop5` and `gas_nop8` for exact 5- and 8-byte padding.
+  - From 0.1.3, `gas-macros/text.inc` provides `gas_ascii_len label, "text"` and `gas_asciz_len label, "text"`. Both define `label_len`. The second includes the terminating NUL.
+  - `gas-macros/stack.inc` provides `gas_push` and `gas_pop` for register lists. Keep explicit stack instructions in code whose safety checker reads source without expanding macros.
 - Check existing package APIs too. `linux/syscall.inc` has `linux_syscall0` through `linux_syscall3`, `std/syscall.inc` has `std_write` and `std_exit`, and `clasm/args.inc` has `clasm_parse_argc_argv`.
 - Extract repeated setup, dispatch and declarations into named GAS `.macro` definitions. Use `.irp` for short lists of identical expansions. Keep ordinary instructions, distinct control flow and register effects readable at the call site. Use GAS syntax directly.
 - Count tokens before and after with the agent's tokenizer. Include imports, calls and the shared macro definitions once in the measured context. Keep the extraction if it saves tokens and a reader can infer its purpose from the name and arguments.
