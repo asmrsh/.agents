@@ -50,6 +50,7 @@ For source matches, add `--macro-deps` to `asmr reuse match --macros local.inc`
 to search templates that list direct requirements. Use `asmr reuse plan --brief`
 to compare cold import size and avoid pulling a complete library for one export.
 Start a staged rewrite with `asmr reuse scan --staged --encoding o200k_base --net-positive`.
+Add `--installed-only` with a compatible client and `gas-macro` to use the project's available dependencies.
 Review the verified diff and public API before applying it.
 
 
