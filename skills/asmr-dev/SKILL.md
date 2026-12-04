@@ -44,6 +44,15 @@ This workflow uses ASMR 0.10 or later.
 
 ## Prefer GNU as macros for repetition
 
+Browse published macros with `asmr reuse search --package gas-macros --kind macro --brief`.
+Use `--page N` for more results and `--contracts` when you need register effects.
+For source matches, add `--macro-deps` to `asmr reuse match --macros local.inc`
+to search templates that list direct requirements. Use `asmr reuse plan --brief`
+to compare cold import size and avoid pulling a complete library for one export.
+Start a staged rewrite with `asmr reuse scan --staged --encoding o200k_base --net-positive`.
+Review the verified diff and public API before applying it.
+
+
 - Reuse the registry package [`gas-macros`](https://github.com/asmrsh/gas-macros) before defining another shared macro.
   - `gas-macros/elf.inc` provides `.gas_comdat symbol` and `.gas_rodata_comdat symbol`. Keep `.globl` and the entry label visible for source tools.
   - `gas-macros/equ.inc` provides `gas_equ PREFIX_, "NAME, value", ...` and `gas_enum PREFIX_, first, NAME, ...`. Keep ABI values explicit when grouping obscures them.
