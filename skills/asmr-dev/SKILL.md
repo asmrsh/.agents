@@ -46,11 +46,14 @@ This workflow uses ASMR 0.10 or later.
 
 Browse published macros with `asmr reuse search --package gas-macros --kind macro --brief`.
 Use `--page N` for more results and `--contracts` when you need register effects.
+Use `asmr reuse search --exact SYMBOL --contracts --brief` when you know the complete name.
 For source matches, add `--macro-deps` to `asmr reuse match --macros local.inc`
 to search templates that list direct requirements. Use `asmr reuse plan --brief`
 to compare cold import size and avoid pulling a complete library for one export.
 Start a staged rewrite with `asmr reuse scan --staged --encoding o200k_base --net-positive`.
 Add `--installed-only` with a compatible client and `gas-macro` to use the project's available dependencies.
+Use `asmr reuse scan --workspace . --installed-only --api-check --encoding o200k_base --net-positive`
+for a read-only pass over the ASMR projects in a checkout directory.
 Review the verified diff and public API before applying it.
 
 
