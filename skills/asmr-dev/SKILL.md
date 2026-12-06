@@ -22,25 +22,76 @@ asff check                # Run static safety verifier (S001-S012, A001, I001, N
 asff format               # Format assembly files to canonical 4-space style
 ```
 
+Use `ASMR_ASFF=/path/to/asff asmr test` to select a checker that supports the
+macros in the project without replacing the installed ASFF.
+
 ## Directory & SemVer Conventions (v0.4.0+)
 
 - **Fixed layout**: `src/*.s` (auto-discovered), `include/` (project headers), `.asmr/include/` & `.asmr/lib/` (`asmr sync`), `build/obj/*.o`, `build/<name>` (`kind="bin"`), `build/lib<name>.a` (`kind="lib"`).
 - **Fixed include search path**: `as -I include -I .asmr/include` — always `.include "linux/syscall.inc"`.
-- **Incremental build**: rebuilds `src/<f>.s` only if `build/obj/<f>.o` is missing or `max(src_mtime, max_inc_mtime) > obj_mtime` (where `max_inc_mtime` covers `include/`, `.asmr/include/`, and `api.inc`).
+- **Incremental build**: rebuilds `src/<f>.s` when an object is missing or newer inputs are found. ASMR uses nanosecond timestamps and tracks projected dependencies as well as local source and headers.
 - **Flat single-version SemVer**: Caret ranges (`^0.1` = `[0.1.0, 0.2.0)`, `^1.2` = `[1.2.0, 2.0.0)`). Empty range intersection fails hard — never link two versions of the same library into a flat symbol table.
 - **API contracts**: Keep `api.inc` fresh via `asmr api > api.inc` so agents can read register contracts without reading full implementations.
+  When macros or indirect control flow obscure inference, put the verified
+  contract on the exported label, for example
+  `foo: # asmr-api: in: rdi | clobber: rax | ret: rax`.
 
-## Reuse a single function or macro
+## Reuse a single function, macro or constant
 
-Find a candidate with `asmr reuse search <term>` (ASMR 0.10.5 or newer).
-This matches the start of a symbol or an underscore-separated part and fetches
-one result page. Use `asmr reuse api <package>::<symbol>` for its calling
-contract and direct requirements. Use `asmr reuse plan <package>::<symbol>` to
-see the dependency closure and download size, then `asmr reuse add` to install
-the chosen export. Use normal GAS calls and the reported macro include path
-`asmr-reuse/<package>/<macro>.inc`. Commit `asmr.reuse.lock` and restore it
-with `asmr sync`. Use `asmr reuse scan --staged` for verified GAS templates.
-This workflow uses ASMR 0.10 or later.
+Start with `asmr reuse search <term>` (ASMR 0.10.5 or newer). From ASMR 0.10.10,
+use `--package <package>` to search one package. Omit the term to browse its
+published exports. Each request reads one result page.
+Use `--kind macro`, `--kind function` or `--kind constant` when the client and registry support it.
+When available, use `--contracts --brief` to read contracts directly in the results.
+Use `asmr reuse match --macros local.inc` to check existing GAS macro definitions
+against registry fingerprints before publishing another copy.
+Use `asmr reuse match --functions local.o --extern-relocs` for function
+sections that call named external symbols. Review each matched provider.
+Use `asmr reuse match --workspace . --cross-project --skip-unassemblable`
+to compare source units with library headers in the same batch. Inspect the
+`skipped` array before drawing conclusions about coverage.
+When supported, use `--external-only` to find published providers outside each
+input package, including implementations with no second local copy.
+Use `asmr reuse scan --workspace . --compact-includes --net-positive` to
+find adjacent sparse imports covered exactly by an installed projection.
+
+From ASMR 0.10.11, `asmr reuse api 'package::symbol@=1.2.3'` looks up
+one version directly. Omit the version to inspect the latest published API.
+From ASMR 0.10.12, caret ranges use their version prefix and dependency
+backtracking reads at most 32 candidates per page.
+
+Use `asmr reuse api <package>::<symbol>` for the calling contract or constant
+value. Use `asmr reuse plan <package>::<symbol>` to see the dependency closure
+and download size, then `asmr reuse add` to install the chosen export. Use normal
+GAS calls and include macros or constants from
+`asmr-reuse/<package>/<symbol>.inc`. Commit `asmr.reuse.lock` and restore it with
+`asmr sync`. Use `asmr reuse scan --staged` for verified GAS templates.
+When supported, add `--standalone` to `asmr reuse plan --compare` for cold
+download costs that include all transitive dependencies of each candidate.
+With a compatible `gas-macro` build, add `--locked` to discover linear macro
+templates from installed sparse dependencies without querying the registry.
+Preview dependency updates with `asmr reuse upgrade --dry-run`. Review any
+reported API contract changes before applying the update.
+Use `asmr reuse upgrade package --with-deps --dry-run` when a package update
+requires changes in its existing transitive dependencies.
+Add `--prefer-locked` to reuse verified records for packages outside the upgrade scope.
+
+Use the macro's own include when it is generated with dependency includes.
+This works for the COMDAT aliases in gas-macros 0.1.7, `PATCH_SLOT` in Patch
+0.1.4, `HOTPLUG_LAZY_SLOT` in Hotplug 0.1.6, and `std_hex_rodata` in Std 0.5.4.
+Verify a macro import by assembling an invocation.
+For a public header that includes a whole-package path, declare the needed
+exports under `[reuse.includes]` and the whole-release dependency under
+`[release.dependencies]`. Check both a cold source sync and a whole-package
+consumer before publishing.
+
+Use the default index for public dependencies unless the project has an explicit
+trusted registry. Commit and review changes to `asmr.lock` and
+`asmr.reuse.lock`. A locked release must keep its source and digest. If its
+metadata or bytes change in place, have the publisher issue a new version.
+To approve a sparse dependency closure, use `asmr reuse plan --json` and
+verify the records through a trusted source before adding their exact versions
+and SHA-256 hashes to `asmr.reuse.trust.toml`.
 
 ## Prefer GNU as macros for repetition
 
@@ -55,18 +106,37 @@ Add `--installed-only` with a compatible client and `gas-macro` to use the proje
 Use `asmr reuse scan --workspace . --installed-only --api-check --encoding o200k_base --net-positive`
 for a read-only pass over the ASMR projects in a checkout directory.
 Review the verified diff and public API before applying it.
+Prefer `asmr reuse scan --workspace . --source-only --apply --api-check --asff-check --encoding o200k_base --net-positive`
+for batch replacement with a compatible scanner. This limits edits to `src/`
+and `include/`, verifies affected assembly units and APIs, and skips files
+with existing Git edits.
+Repeat `--only-rule NAME` to limit replacements to selected rules from the
+scan report, keeping the feature flags for optional rules.
+Add `--skip-failed` with `--apply` to keep independently verified rewrites.
+Use `--suggest-imports --check-registry` to compare each missing macro's
+`estimated_rewrites` and availability at the project pin. Use
+`asmr reuse plan --compare` for individual dependency closures and `--brief`
+to price a selected set together. Verify savings against the installed headers.
+Use `used_sparse_exports` in the verified JSON report to narrow a trial import
+set, then verify the replacements with that set.
 
 
 - Reuse the registry package [`gas-macros`](https://github.com/asmrsh/gas-macros) before defining another shared macro.
   - `gas-macros/elf.inc` provides `.gas_comdat symbol` and `.gas_rodata_comdat symbol`. Keep `.globl` and the entry label visible for source tools.
   - `gas-macros/equ.inc` provides `gas_equ PREFIX_, "NAME, value", ...` and `gas_enum PREFIX_, first, NAME, ...`. Keep ABI values explicit when grouping obscures them.
   - `gas-macros/nop.inc` provides `gas_nop5` and `gas_nop8` for exact 5- and 8-byte padding.
+  - From 0.1.6, `gas-macros/branch.inc` provides `gas_je_any width, value, target, immediates...` for comparing one register against several immediates in order. The verified scanner detects this pattern automatically.
+  - From 0.1.9, `gas-macros/branch.inc` also provides `gas_je_space_tab`, `gas_je_json_space` and `gas_skip_space_tab`. These helpers preserve the distinction between horizontal space and JSON line separators.
+  - From 0.1.5, `gas-macros/mmap.inc` provides `gas_mmap_rw length` for a private anonymous read/write mapping on Linux x86-64. Use an operand independent of `%rax` and `%rdi`, and handle the raw kernel result in `%rax`.
   - From 0.1.3, `gas-macros/text.inc` provides `gas_ascii_len label, "text"` and `gas_asciz_len label, "text"`. Both define `label_len`. The second includes the terminating NUL.
-  - `gas-macros/stack.inc` provides `gas_push` and `gas_pop` for register lists. Keep explicit stack instructions in code whose safety checker reads source without expanding macros.
+  - `gas-macros/stack.inc` provides `gas_push` and `gas_pop` for register lists. ASFF 0.6.2 or newer checks both macros. Use `asmr reuse scan --staged --stack` with ASMR 0.10.13 and the `gas-macro` CLI from gas-macros 0.1.8. Use `--apply` after reviewing the verified matches.
+  - Gas-macros 0.1.10 publishes `gas_save_args` for copying incoming SysV arguments to named registers. Use `--args` to check consecutive argument moves. The draft `gas_pass_args` copies in the other direction. Confirm the export at the project's registry pin before importing it.
 - Check existing package APIs too. `linux/syscall.inc` has `linux_syscall0` through `linux_syscall3`, `std/syscall.inc` has `std_write` and `std_exit`, and `clasm/args.inc` has `clasm_parse_argc_argv`.
 - Extract repeated setup, dispatch and declarations into named GAS `.macro` definitions. Use `.irp` for short lists of identical expansions. Keep ordinary instructions, distinct control flow and register effects readable at the call site. Use GAS syntax directly.
+- Compare gzip ratios of similar-sized assembly modules after excluding comments and normalizing whitespace. Use low ratios to prioritize repeat-pattern discovery and judge each rewrite by measured source token savings.
 - Count tokens before and after with the agent's tokenizer. Include imports, calls and the shared macro definitions once in the measured context. Keep the extraction if it saves tokens and a reader can infer its purpose from the name and arguments.
 - For a mechanical rewrite, assemble both versions and compare code, data, relocations and public symbols. Run `asff check`, `asff format --check` and the project's build/tests. When changing a public header, compare its generated API as well.
+- When a header needs GAS definitions from its caller, verify it using `gas-macro scan include/shared.inc --verify --unit src/main.s`. Repeat `--unit` for each source that directly includes it. Check `gas-macro --help` for support.
 
 ## Non-Negotiable Safety Rules (Verified by `asff`)
 
